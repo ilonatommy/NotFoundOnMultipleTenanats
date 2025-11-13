@@ -1,0 +1,33 @@
+﻿@page "/not-found"
+@page "/site2/not-found"
+@inject ITenantProvider TenantProvider
+
+<PageTitle>Not Found - @TenantProvider.CurrentTenant?.Name</PageTitle>
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="alert alert-warning">
+                <h3><i class="bi bi-exclamation-triangle"></i> Page Not Found - @TenantProvider.CurrentTenant?.Name</h3>
+                <p>Sorry, the content you are looking for does not exist on @TenantProvider.CurrentTenant?.Name.</p>
+                <hr />
+                <p class="mb-0">
+                    <strong>Current Tenant:</strong> @TenantProvider.CurrentTenant?.Name<br />
+                    <strong>Tenant ID:</strong> @TenantProvider.CurrentTenant?.TenantId<br />
+                    <strong>Path:</strong> @(string.IsNullOrEmpty(TenantProvider.CurrentTenant?.Path) ? "/" : $"/{TenantProvider.CurrentTenant?.Path}")
+                </p>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5 class="card-title">What can you do?</h5>
+                    <ul>
+                        <li>Go back to the <a href="@(string.IsNullOrEmpty(TenantProvider.CurrentTenant?.Path) ? "/" : $"/{TenantProvider.CurrentTenant?.Path}")">home page</a></li>
+                        <li>Check the navigation menu for available pages</li>
+                        <li>Make sure the URL is correct</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

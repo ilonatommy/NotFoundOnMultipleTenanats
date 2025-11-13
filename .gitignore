@@ -1,0 +1,14 @@
+oqtane.framework/
+bin/
+obj/
+*.user
+*.suo
+*.log
+*.vs/
+.vscode/
+*.db
+*.bak
+*.cache
+*.pdb
+*.dll
+*.exe

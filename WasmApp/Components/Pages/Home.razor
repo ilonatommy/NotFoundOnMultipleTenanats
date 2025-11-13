@@ -1,0 +1,62 @@
+﻿@page "/"
+@page "/site2"
+@inject ITenantProvider TenantProvider
+
+<PageTitle>Home - @(TenantProvider.CurrentTenant?.Name ?? "Unknown")</PageTitle>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="alert alert-info">
+                <h4>Current Tenant: <strong>@(TenantProvider.CurrentTenant?.Name ?? "Unknown")</strong></h4>
+                <p>Tenant ID: @(TenantProvider.CurrentTenant?.TenantId ?? 0)</p>
+                <p>Path: @(string.IsNullOrEmpty(TenantProvider.CurrentTenant?.Path) ? "/" : "/" + TenantProvider.CurrentTenant?.Path)</p>
+                <p>@(TenantProvider.CurrentTenant?.Description ?? "")</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <h1>Welcome to Multi-Tenant Blazor WebAssembly!</h1>
+            <p>This application demonstrates a simple multi-tenant architecture using custom routing.</p>
+            
+            <h3 class="mt-4">How It Works:</h3>
+            <ul>
+                <li><strong>Tenant1</strong> is accessible at the root path: <code>/</code></li>
+                <li><strong>Tenant2</strong> is accessible at: <code>/site2</code></li>
+                <li>Each tenant has isolated data (employees, settings, etc.)</li>
+                <li>The custom router extracts tenant information from the URL path</li>
+                <li>Switch between tenants using the navigation menu links</li>
+            </ul>
+
+            <h3 class="mt-4">Try It Out:</h3>
+            <ul>
+                <li>Click on "Employees" to see tenant-specific employee data</li>
+                <li>Use the navigation menu to switch between Tenant1 and Tenant2</li>
+                <li>Notice how the data changes based on the current tenant</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <h3>Available Tenants:</h3>
+            <div class="row">
+                @foreach (var tenant in TenantProvider.GetAllTenants())
+                {
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">@tenant.Name</h5>
+                                <p class="card-text">@tenant.Description</p>
+                                <p class="card-text"><small class="text-muted">Path: @(string.IsNullOrEmpty(tenant.Path) ? "/" : "/" + tenant.Path)</small></p>
+                                <a href="@(string.IsNullOrEmpty(tenant.Path) ? "/" : "/" + tenant.Path)" class="btn btn-primary">Go to @tenant.Name</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

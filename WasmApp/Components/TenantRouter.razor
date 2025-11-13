@@ -1,0 +1,170 @@
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components
+@using WasmApp.Services
+@using System.Reflection
+@implements IDisposable
+@inject ITenantProvider TenantProvider
+@inject NavigationManager NavigationManager
+
+@if (_renderFragment != null)
+{
+    @_renderFragment
+}
+
+@code {
+    private RenderFragment? _renderFragment;
+    private string? _location;
+
+    [Parameter]
+    public RenderFragment<RouteData>? Found { get; set; }
+
+    [Parameter]
+    public Assembly? AppAssembly { get; set; }
+
+    [Parameter]
+    public IEnumerable<Assembly>? AdditionalAssemblies { get; set; }
+
+    protected override void OnInitialized()
+    {
+        // Subscribe to location changes
+        NavigationManager.LocationChanged += OnLocationChanged;
+        
+        // Initial route
+        Refresh();
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        // Route on every navigation
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        var uri = new Uri(NavigationManager.Uri);
+        var path = uri.AbsolutePath.TrimStart('/');
+        
+        // First, detect and set the tenant from the URL
+        DetectAndSetTenant(path);
+        
+        // Then, route to the appropriate component
+        _location = NavigationManager.Uri;
+        _renderFragment = builder =>
+        {
+            // Get the route after removing tenant prefix
+            var routePath = GetRoutePathWithoutTenant(path);
+            
+            // Find matching route
+            var routeData = FindRoute(routePath);
+            
+            if (routeData != null)
+            {
+                if (Found != null)
+                {
+                    builder.AddContent(0, Found(routeData));
+                }
+                else
+                {
+                    // Default rendering
+                    builder.OpenComponent(0, typeof(RouteView));
+                    builder.AddAttribute(1, "RouteData", routeData);
+                    builder.AddAttribute(2, "DefaultLayout", typeof(Layout.MainLayout));
+                    builder.CloseComponent();
+                }
+            }
+            else
+            {
+                NavigationManager.NotFound();
+            }
+        };
+        
+        StateHasChanged();
+    }
+
+    private void DetectAndSetTenant(string path)
+    {
+        var allTenants = TenantProvider.GetAllTenants();
+        
+        // Check if path starts with a tenant path (order by length to match longest first)
+        foreach (var tenant in allTenants.OrderByDescending(t => t.Path.Length))
+        {
+            if (!string.IsNullOrEmpty(tenant.Path) && path.StartsWith(tenant.Path, StringComparison.OrdinalIgnoreCase))
+            {
+                TenantProvider.SetTenant(tenant.Path);
+                return;
+            }
+        }
+        
+        // Default to root tenant (empty path)
+        TenantProvider.SetTenant("");
+    }
+
+    private string GetRoutePathWithoutTenant(string fullPath)
+    {
+        var currentTenant = TenantProvider.CurrentTenant;
+        if (currentTenant != null && !string.IsNullOrEmpty(currentTenant.Path))
+        {
+            // Remove tenant prefix from path
+            if (fullPath.StartsWith(currentTenant.Path, StringComparison.OrdinalIgnoreCase))
+            {
+                var routePath = fullPath.Substring(currentTenant.Path.Length).TrimStart('/');
+                return string.IsNullOrEmpty(routePath) ? "/" : "/" + routePath;
+            }
+        }
+        
+        return "/" + fullPath.TrimStart('/');
+    }
+
+    private RouteData? FindRoute(string path)
+    {
+        // Normalize path
+        if (string.IsNullOrEmpty(path) || path == "/")
+        {
+            path = "/";
+        }
+        else
+        {
+            path = "/" + path.TrimStart('/');
+        }
+
+        // Get all assemblies to search for routes
+        var assemblies = new List<Assembly>();
+        if (AppAssembly != null)
+        {
+            assemblies.Add(AppAssembly);
+        }
+        if (AdditionalAssemblies != null)
+        {
+            assemblies.AddRange(AdditionalAssemblies);
+        }
+
+        // Find all components with @page directives
+        foreach (var assembly in assemblies)
+        {
+            foreach (var type in assembly.GetTypes())
+            {
+                if (typeof(IComponent).IsAssignableFrom(type))
+                {
+                    var routeAttributes = type.GetCustomAttributes<RouteAttribute>();
+                    foreach (var routeAttribute in routeAttributes)
+                    {
+                        var template = routeAttribute.Template;
+                        
+                        // Simple matching (exact match for now, could be extended for parameters)
+                        if (template.Equals(path, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return new RouteData(type, new Dictionary<string, object?>());
+                        }
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+}

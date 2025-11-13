@@ -1,0 +1,63 @@
+﻿@page "/counter"
+@page "/site2/counter"
+@inject ITenantProvider TenantProvider
+@implements IDisposable
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+<PageTitle>Counter - @(TenantProvider.CurrentTenant?.Name ?? "Unknown")</PageTitle>
+
+<div class="container mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <div class="alert alert-primary">
+                <h4>Current Tenant: <strong>@(TenantProvider.CurrentTenant?.Name ?? "Unknown")</strong></h4>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <h1>Counter</h1>
+
+            <p role="status">Current count: @currentCount</p>
+
+            <button class="btn btn-primary" @onclick="IncrementCount">Click me</button>
+
+            <div class="mt-4">
+                <p class="text-muted">
+                    <small>
+                        Note: Each tenant maintains its own counter state when using WebAssembly render mode.
+                        Try switching tenants to see independent counters.
+                    </small>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private int currentCount = 0;
+
+    protected override void OnInitialized()
+    {
+        // Subscribe to tenant changes
+        TenantProvider.TenantChanged += OnTenantChanged;
+    }
+
+    private void OnTenantChanged(object? sender, EventArgs e)
+    {
+        // Reset counter when tenant changes
+        currentCount = 0;
+        StateHasChanged();
+    }
+
+    private void IncrementCount()
+    {
+        currentCount++;
+    }
+
+    public void Dispose()
+    {
+        TenantProvider.TenantChanged -= OnTenantChanged;
+    }
+}
